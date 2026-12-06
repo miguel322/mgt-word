@@ -1,0 +1,121 @@
+name: MGT Release Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de release (ej. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+          path: craft-fonts
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-i18n
+          ref: 217f4130d7d3dbb21a160f23f6b0021918906cc0
+          path: craft-i18n
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Windows x64 binary
+        working-directory: src
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_I18N_DIR: ${{ github.workspace }}/craft-i18n
+        run: cargo build --release --bin wordcraft
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/stage | Out-Null
+          Copy-Item src/target/release/wordcraft.exe dist/stage/wordcraft.exe
+          if (Test-Path src/assets) { Copy-Item src/assets dist/stage/assets -Recurse }
+          Compress-Archive -Path dist/stage/* -DestinationPath "wordcraft-mgt-windows-x64-portable.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: wordcraft-mgt-windows-x64-portable.zip
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+          path: craft-fonts
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-i18n
+          ref: 217f4130d7d3dbb21a160f23f6b0021918906cc0
+          path: craft-i18n
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build Universal macOS binary
+        working-directory: src
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_I18N_DIR: ${{ github.workspace }}/craft-i18n
+        run: |
+          cargo build --release --bin wordcraft --target aarch64-apple-darwin
+          cargo build --release --bin wordcraft --target x86_64-apple-darwin
+          mkdir -p "../dist/MGT Word.app/Contents/MacOS" "../dist/MGT Word.app/Contents/Resources"
+          lipo -create -output "../dist/MGT Word.app/Contents/MacOS/wordcraft" \
+            "target/aarch64-apple-darwin/release/wordcraft" \
+            "target/x86_64-apple-darwin/release/wordcraft"
+          if [ -d assets ]; then cp -R assets "../dist/MGT Word.app/Contents/Resources/"; fi
+          if [ -f "assets/app-icon/wordcraft.icns" ]; then cp "assets/app-icon/wordcraft.icns" "../dist/MGT Word.app/Contents/Resources/app.icns"; fi
+          cat > "../dist/MGT Word.app/Contents/Info.plist" << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>MGT Word</string>
+            <key>CFBundleDisplayName</key><string>MGT Word</string>
+            <key>CFBundleIdentifier</key><string>com.mgtsoftwares.wordcraft</string>
+            <key>CFBundleExecutable</key><string>wordcraft</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>1.0.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          EOF
+          hdiutil create -volname "MGT Word" -srcfolder "../dist/MGT Word.app" -ov -format UDZO "../wordcraft-mgt-macos-universal.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: wordcraft-mgt-macos-universal.dmg
+
+  publish-release:
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: "MGT Word ${{ inputs.tag || github.ref_name }}"
+          files: |
+            artifacts/windows-x64/wordcraft-mgt-windows-x64-portable.zip
+            artifacts/macos-universal/wordcraft-mgt-macos-universal.dmg
