@@ -37,7 +37,7 @@ jobs:
         env:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_I18N_DIR: ${{ github.workspace }}/craft-i18n
-        run: cargo build --release --bin wordcraft
+        run: cargo build --release --locked --bin wordcraft
       - name: Package portable ZIP
         shell: pwsh
         run: |
@@ -75,8 +75,8 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_I18N_DIR: ${{ github.workspace }}/craft-i18n
         run: |
-          cargo build --release --bin wordcraft --target aarch64-apple-darwin
-          cargo build --release --bin wordcraft --target x86_64-apple-darwin
+          cargo build --release --locked --bin wordcraft --target aarch64-apple-darwin
+          cargo build --release --locked --bin wordcraft --target x86_64-apple-darwin
           mkdir -p "../dist/MGT Word.app/Contents/MacOS" "../dist/MGT Word.app/Contents/Resources"
           lipo -create -output "../dist/MGT Word.app/Contents/MacOS/wordcraft" \
             "target/aarch64-apple-darwin/release/wordcraft" \
