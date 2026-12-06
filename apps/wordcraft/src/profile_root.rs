@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use craft_nightly::AppProfileSpec;
 
 pub const APP_ID: &str = "wordcraft";
-pub const DISPLAY_NAME: &str = "WordCraft";
+pub const DISPLAY_NAME: &str = "MGT Word";
 pub const STABLE_PACKAGE_ID: &str = "ai.storyteller.wordcraft";
 pub const NIGHTLY_PACKAGE_ID: &str = "ai.storyteller.wordcraft.nightly";
 pub const STABLE_DIR_NAMES: &[&str] = &["wordcraft", "WordCraft", "craft-fonts", "Craft Fonts"];
@@ -78,7 +78,7 @@ fn extra_forbidden_roots_with(env: impl Fn(&str) -> Option<OsString>) -> Vec<Pat
     }
     #[cfg(target_os = "macos")]
     {
-        roots.push(PathBuf::from("/Applications/WordCraft.app"));
+        roots.push(PathBuf::from("/Applications/MGT Word.app"));
         if let Some(home) = non_empty_abs(&env, "HOME") {
             let library = home.join("Library");
             roots.push(library.join("Preferences/ai.storyteller.wordcraft.plist"));

@@ -14,7 +14,7 @@ pub fn needs_native_error(flavor: BuildFlavor, desktop_session: bool) -> bool {
 pub fn version(flavor: BuildFlavor, stable: &str) -> String {
     match flavor {
         BuildFlavor::Stable => stable.to_owned(),
-        BuildFlavor::NightlyV1 => format!("WordCraft {stable} (nightly-v1)"),
+        BuildFlavor::NightlyV1 => format!("MGT Word {stable} (nightly-v1)"),
     }
 }
 
