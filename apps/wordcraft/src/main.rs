@@ -405,7 +405,7 @@ fn report_launch_profile_error(error: &str) {
             return;
         }
         let _ = rfd::MessageDialog::new()
-            .set_title("WordCraft Nightly")
+            .set_title("MGT Word Nightly")
             .set_description(error)
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
@@ -498,7 +498,7 @@ fn main() -> eframe::Result {
     // First, so the panic hook (set once, by this call; the later one only gives it the crash-log
     // folder) and every start-up warning are recorded.
     let logger = logs::install(LogNames::new("wordcraft"));
-    crash::install("WordCraft", env!("CARGO_PKG_VERSION"), None);
+    crash::install("MGT Word", env!("CARGO_PKG_VERSION"), None);
     #[cfg(target_os = "linux")]
     if let Some(e) = start_over_failed {
         log::error!("couldn't start again without another program's AppImage variables, so the self-update is off in this window: {e}");
@@ -601,7 +601,7 @@ fn main() -> eframe::Result {
         match settings_dir.as_ref().filter(|_| prefs::enabled()).map(|d| d.join("logs")) {
             Some(dir) => match logger.attach_dir(&dir) {
                 Ok(path) => {
-                    crash::install("WordCraft", env!("CARGO_PKG_VERSION"), Some(dir));
+                    crash::install("MGT Word", env!("CARGO_PKG_VERSION"), Some(dir));
                     log::info!("WordCraft {} ({}), log file {}", env!("CARGO_PKG_VERSION"), build_sha(), path.display());
                 }
                 // Standard error only by now (`attach_dir` gave up on the file).
@@ -1196,7 +1196,7 @@ mod smoke {
         run.settle();
         assert!(run.app.app.dialog_host_mut().shows_modal());
         let tree = run.frames.tree();
-        for label in ["WordCraft", "Contributors", "Models", "Language data"] {
+        for label in ["MGT Word", "Contributors", "Models", "Language data"] {
             assert!(tree.keys().into_iter().any(|key| craft::ui::testing::access::name(&tree, key) == Some(label)), "About exposes {label}");
         }
         run.step(vec![egui::Event::Key {
